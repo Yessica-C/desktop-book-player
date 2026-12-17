@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "desktop-book-player"
+version = "1.0.5" 
+description = "Multiplatform desktop audiobook player and library"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["PySide6>=6.10,<7"]
+
+[project.gui-scripts]
+desktop-book-player = "desktop_book_player.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
