@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "desktop-book-player"
-version = "1.0.5" 
+version = "1.0.19" 
 description = "Multiplatform desktop audiobook player and library"
 readme = "README.md"
 requires-python = ">=3.11"
