@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
 from desktop_book_player.services.playback_service import PlaybackService
 
 
-class ControlComponent(QWidget):
+class AudioControlsComponent(QWidget):
     """Presentation and user input only; playback belongs to the injected service."""
 
     def __init__(
