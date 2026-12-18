@@ -170,15 +170,12 @@ class LibraryEntryComponent(object):
         self.runtime.setText(runtime)
 
     def setCoverImage(self, image: str | Path | QtGui.QImage | QtGui.QPixmap | None) -> None:
-        """Show a cover from a path/image, or clear it with None.
+        """Show a cover from a path/image, or the default cover with None.
 
         Invalid or null images raise ValueError without replacing the current cover.
         """
         if image is None:
-            self._image_scene.clear()
-            self._image_scene.setSceneRect(QtCore.QRectF())
-            self.graphicsView.resetTransform()
-            return
+            image = Path(__file__).resolve().parents[2] / "assets" / "images" / "no_cover.jpg"
         if isinstance(image, (str, Path)):
             pixmap = QtGui.QPixmap(str(image))
         elif isinstance(image, QtGui.QImage):

@@ -4,7 +4,7 @@ import PySide6
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 from PySide6.QtCore import Qt, qVersion
 
-from desktop_book_player.ui.widgets.library_panel_component import LibraryPanelComponent
+from desktop_book_player.ui.components.library_panel_component import LibraryPanelComponent
 
 
 class Homepage(QWidget):
@@ -14,6 +14,7 @@ class Homepage(QWidget):
 		layout.setSpacing(4)  # Use 0 for no gap between widgets
 
 		library = LibraryPanelComponent()
+		self.library_panel = library
 		cover_path = Path(__file__).resolve().parents[2] / "assets" / "images" / "no_cover.jpg"
 		library.add_entry("Book Title 1", "Author 1", "1:23:45", cover_path)
 		library.add_entry("Book Title 2", "Author 2", "2:34:56", cover_path)

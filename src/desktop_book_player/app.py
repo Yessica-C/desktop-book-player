@@ -1,18 +1,37 @@
 """Create and run the Qt Widgets application."""
 
 import sys
+from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow
 
+from desktop_book_player.services import LibraryService
 from desktop_book_player.ui import MainWindow
 
 
 def main() -> int:
+    #init application
     app = QApplication(sys.argv)
     app.setApplicationName("Desktop Book Player")
 
+    #load core data & services
+    library = LibraryService(app)
+
+    #create main window
     window = MainWindow()
+
+    #connect ui signals
+    window.import_dialog.fileSelected.connect(
+        lambda filename: library.add_entry(
+            Path(filename).name, "unknown", "unknown", None, [filename]
+        )
+    )
+    library.entries_changed.connect(
+        lambda: library.refresh_panel(window.homepage.library_panel)
+    )
+
+    #open window
     window.show()
 
     return app.exec()

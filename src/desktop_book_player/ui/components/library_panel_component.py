@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PySide6 import QtCore, QtWidgets
 
-from desktop_book_player.ui.widgets.library_entry_component import LibraryEntryComponent
+from desktop_book_player.ui.components.library_entry_component import LibraryEntryComponent
 
 
 class LibraryPanelComponent(QtWidgets.QScrollArea):
@@ -116,7 +116,6 @@ class LibraryPanelComponent(QtWidgets.QScrollArea):
         self._entries.clear()
         while self._layout.count():
             self._delete_item(0)
-        self.updateGeometry()
 
     def _delete_item(self, index: int) -> None:
         item = self._layout.takeAt(index)
