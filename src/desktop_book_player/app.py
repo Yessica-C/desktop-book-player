@@ -17,9 +17,11 @@ def main() -> int:
 
     #load core data & services
     library = LibraryService(app)
+    library.load_from_file()
 
     #create main window
     window = MainWindow()
+    library.refresh_panel(window.homepage.library_panel)
 
     #connect ui signals
     window.import_dialog.fileSelected.connect(
