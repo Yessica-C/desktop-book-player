@@ -7,6 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow
 
 from desktop_book_player.services import LibraryService
+from desktop_book_player.services import PlaybackService
 from desktop_book_player.ui import MainWindow
 
 
@@ -20,7 +21,7 @@ def main() -> int:
     library.load_from_file()
 
     #create main window
-    window = MainWindow()
+    window = MainWindow(library)
     library.refresh_panel(window.homepage.library_panel)
 
     #connect ui signals

@@ -15,6 +15,8 @@ class LibraryPanelComponent(QtWidgets.QScrollArea):
     without increasing the containing window's minimum height.
     """
 
+    playback_requested = QtCore.Signal(object)
+
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWidgetResizable(True)
@@ -63,10 +65,15 @@ class LibraryPanelComponent(QtWidgets.QScrollArea):
         author: str,
         duration: str,
         cover_image_path: str | Path | None,
+        *,
+        entry_id: int | None = None,
     ) -> LibraryEntryComponent:
         """Append a populated row; duration is caller-formatted (e.g. '1:23:45')."""
         row = QtWidgets.QWidget(self._contents)
-        entry = LibraryEntryComponent(row, title, author, duration, cover_image_path)
+        entry = LibraryEntryComponent(
+            row, title, author, duration, cover_image_path, entry_id=entry_id
+        )
+        entry.playback_requested.connect(self.playback_requested.emit)
         # setupUi reserves a 256px-tall standalone form. Embedded rows should
         # instead derive their height from the cover, labels and controls.
         row.setMinimumHeight(0)

@@ -1,6 +1,7 @@
 from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QMenuBar, QVBoxLayout, QWidget
 
 from desktop_book_player.services.playback_service import PlaybackService
+from desktop_book_player.services.library_service import LibraryService
 from desktop_book_player.ui.views.homepage import Homepage
 from desktop_book_player.ui.components.audio_controls_component import AudioControlsComponent
 from desktop_book_player.ui.dialouges.import_file_dialog import ImportFileDialog
@@ -9,7 +10,7 @@ from desktop_book_player.ui.dialouges.import_file_dialog import ImportFileDialog
 class MainWindow(QMainWindow):
     """The main window of the application."""
 
-    def __init__(self):
+    def __init__(self, library_service: LibraryService):
         super().__init__()
         self.setWindowTitle("Desktop Book Player")
         self.resize(1280, 720)
@@ -29,9 +30,16 @@ class MainWindow(QMainWindow):
         controls_layout.setContentsMargins(0, 0, 0, 0)
         controls_layout.setSpacing(0)
         controls_layout.addStretch(1)
-        self.playback_service = PlaybackService(self)
+        self.playback_service = PlaybackService(library_service, self)
         self.audio_controls_component = AudioControlsComponent(
             controls_container, service=self.playback_service
+        )
+        self.audio_controls_component.playback_requested.connect(
+            self.playback_service.toggle_playback
+        )
+        self.audio_controls_component.stop_requested.connect(self.playback_service.stop)
+        self.homepage.library_panel.playback_requested.connect(
+            self.playback_service.toggle_playback
         )
         controls_layout.addWidget(self.audio_controls_component, 8)
         controls_layout.addStretch(1)

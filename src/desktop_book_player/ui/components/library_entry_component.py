@@ -36,8 +36,10 @@ class _WrappingLabel(QtWidgets.QLabel):
         self._update_height()
 
 
-class LibraryEntryComponent(object):
+class LibraryEntryComponent(QtCore.QObject):
     """Reusable entry UI initialized with its book metadata."""
+
+    playback_requested = QtCore.Signal(object)
 
     def __init__(
         self,
@@ -46,8 +48,15 @@ class LibraryEntryComponent(object):
         author: str,
         duration: str,
         cover_image_path: str | Path | None,
+        *,
+        entry_id: int | None = None,
     ) -> None:
+        super().__init__(form)
+        self.entry_id = entry_id
         self.setupUi(form)
+        self.play_button.clicked.connect(
+            lambda: self.playback_requested.emit(self.entry_id)
+        )
         self.setTitle(title)
         self.setAuthor(author)
         self.setRuntime(duration)

@@ -1,9 +1,12 @@
-"""Playback service interface; backend implementation is intentionally pending."""
+"""Audio playback using Qt Multimedia."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QUrl, Signal
+from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
+
+from .library_service import LibraryService
 
 
 @dataclass(frozen=True)
@@ -22,26 +25,80 @@ class PlaybackState:
 
 
 class PlaybackService(QObject):
-    """Placeholder commands and state contract, without a media backend.
-
-    A future backend should replace ``state`` and emit ``state_changed`` when
-    playback changes. Commands currently do nothing, including loading audio.
-    """
+    """Core data object that handles audio playback and state management."""
 
     state_changed = Signal()
+    source_changed = Signal(str)
 
-    def __init__(self, parent: QObject | None = None):
+    def __init__(self, library_service: LibraryService, parent: QObject | None = None):
+        #initialize fields
         super().__init__(parent)
+        self.library_service = library_service
         self.state = PlaybackState()
+        self.selected_track = None
+        self.audio_output = QAudioOutput(self)
+        self.player = QMediaPlayer(self)
+
+        #initialize playback settings
+        self.audio_output.setVolume(self.state.volume)
+        self.player.setAudioOutput(self.audio_output)
+
+        #Setup signal connections
+        self.player.playbackStateChanged.connect(self._update_state)
+        self.player.sourceChanged.connect(self._update_state)
+        self.player.sourceChanged.connect(self._source_changed)
+        self.player.errorOccurred.connect(self._update_state)
+
+        #emit initial signals
+        self.source_changed.emit("No audio selected")
+
+    def _source_changed(self, source: QUrl) -> None:
+        """Notify listeners of the new source's filename (empty when cleared)."""
+        self.source_changed.emit(source.fileName())
+
+    def _update_state(self, *_args) -> None:
+        self.state = replace(
+            self.state,
+            playing=self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState,
+            available=not self.player.source().isEmpty(),
+            error=self.player.errorString(),
+        )
+        self.state_changed.emit()
 
     def set_source(self, source: str | Path | QUrl) -> None:
-        """TODO: Load an audio source without starting playback."""
+        """Load an audio source without starting playback."""
+        self.selected_track = None
+        url = source if isinstance(source, QUrl) else QUrl.fromLocalFile(str(Path(source).resolve()))
+        self.player.setSource(url)
+        self.source_changed.emit(source)
 
-    def toggle_playback(self) -> None:
-        """TODO: Play or pause the current source."""
+    def toggle_playback(self, library_entry_id: int | None = None) -> None:
+        """Play a new entry's first audio file, or toggle the current source."""
+        if library_entry_id is not None and library_entry_id != self.selected_track:
+            entry = next(
+                (entry for entry in self.library_service.get_entries()
+                 if entry["id"] == library_entry_id),
+                None,
+            )
+            if entry is None:
+                raise IndexError("Invalid library entry ID")
+            if not entry["audio_file_paths"]:
+                raise ValueError("Library entry has no audio files")
+            self.set_source(entry["audio_file_paths"][0])
+            self.selected_track = library_entry_id
+            self.player.play()
+        elif self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+            self.player.pause()
+        elif not self.player.source().isEmpty():
+            self.player.play()
 
     def stop(self) -> None:
-        """TODO: Stop playback."""
+        """Unload the current track and reset playback, keeping audio preferences."""
+        self.selected_track = None
+        self.player.stop()
+        self.player.setSource(QUrl())
+        self.state_changed.emit()
+        self.source_changed.emit("No audio selected")
 
     def seek(self, position: int) -> None:
         """TODO: Seek to a position in milliseconds."""

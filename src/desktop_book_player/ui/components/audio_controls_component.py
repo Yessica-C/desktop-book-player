@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QPushButton, QSlider, QStyle,
     QVBoxLayout, QWidget,
@@ -14,6 +14,9 @@ from desktop_book_player.services.playback_service import PlaybackService
 class AudioControlsComponent(QWidget):
     """Presentation and user input only; playback belongs to the injected service."""
 
+    playback_requested = Signal(object)  # None means the current selection.
+    stop_requested = Signal()
+
     def __init__(
         self, parent: QWidget | None = None, *, service: PlaybackService
     ):
@@ -21,6 +24,13 @@ class AudioControlsComponent(QWidget):
         self.service = service
 
         layout = QVBoxLayout(self)
+        self.playback_label = QLabel("Playback", self)
+        self.playback_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.playback_label.setStyleSheet(
+            "QLabel { font-size: 16px; font-weight: bold; padding: 6px 12px;" "color: palette(text);"
+            " border-radius: 6px; }"
+        )
+        layout.addWidget(self.playback_label)
         timeline = QHBoxLayout()
         self.elapsed_label = QLabel("0:00", self)
         self.duration_label = QLabel("0:00", self)
@@ -70,8 +80,8 @@ class AudioControlsComponent(QWidget):
         self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
 
-        self.play_button.clicked.connect(self.service.toggle_playback)
-        self.stop_button.clicked.connect(self.service.stop)
+        self.play_button.clicked.connect(lambda: self.playback_requested.emit(None))
+        self.stop_button.clicked.connect(self.stop_requested.emit)
         self.rewind_button.clicked.connect(lambda: self.service.skip(-30_000))
         self.forward_button.clicked.connect(lambda: self.service.skip(30_000))
         self.seek_slider.sliderMoved.connect(
@@ -87,7 +97,13 @@ class AudioControlsComponent(QWidget):
         self.mute_button.toggled.connect(self.service.set_muted)
         self.speed_slider.valueChanged.connect(self._request_rate)
         self.service.state_changed.connect(self._render_state)
+        self.service.source_changed.connect(self.set_playback_text)
+        self.set_playback_text(self.service.player.source().fileName() or "Playback")
         self._render_state()
+
+    def set_playback_text(self, text: str) -> None:
+        """Update the label above the playback bar."""
+        self.playback_label.setText(text)
 
     def set_source(self, source: str | Path | QUrl) -> None:
         """Forward a source request to the service."""

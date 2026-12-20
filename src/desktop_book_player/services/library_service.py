@@ -45,6 +45,7 @@ class LibraryService(QObject):
                 entry["author"],
                 entry["duration"],
                 entry["cover_path"],
+                entry_id=entry["id"],
             )
 
     def get_filenames_for(self, entry_id):
