@@ -34,11 +34,15 @@ class PlaybackService(QObject):
         #initialize fields
         super().__init__(parent)
         self.library_service = library_service
-        self.state = PlaybackState()
-        self.selected_track = None
         self.audio_output = QAudioOutput(self)
         self.player = QMediaPlayer(self)
-
+        self.state = PlaybackState()
+    
+        # TODO should be persistent
+        self.selected_track = None 
+        
+        #TODO playback settings will eventually be peristent.
+        #TODO playback speed here too
         #initialize playback settings
         self.audio_output.setVolume(self.state.volume)
         self.player.setAudioOutput(self.audio_output)
