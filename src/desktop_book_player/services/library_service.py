@@ -1,15 +1,20 @@
 """Audio library data and service operations."""
 
 import json
+import logging
 import time
+from uuid import uuid4
 
 from PySide6.QtCore import QObject, Signal
+from PySide6.QtGui import QImage
+from tinytag import TinyTag, TinyTagException
 
 from pathlib import Path
 from platformdirs import user_data_dir
 
 app_name = "Desktop Book Player"
 app_author = "Yessica"  # Used mainly on Windows
+logger = logging.getLogger(__name__)
 
 class LibraryService(QObject):
     entries_changed = Signal()
@@ -20,7 +25,10 @@ class LibraryService(QObject):
         self._next_entry_id = 1
 
     def add_entry(self, title, author, duration, cover_path, file_paths):
-    #TODO read metadata for author, duration, cover.
+        file_paths = [str(path) for path in file_paths]
+        author, title, duration, cover_path = self._read_metadata(
+            file_paths, author, title, duration, cover_path
+        )
         entry = {
             "id": self._next_entry_id,
             "playback_position": 0,  # Last played position in milliseconds.
@@ -35,6 +43,57 @@ class LibraryService(QObject):
         self._next_entry_id += 1
         self.entries_changed.emit()
         self.save_to_file()
+
+    def _read_metadata(self, file_paths, author, title, duration, cover_path):
+        """Read book metadata, keeping supplied values when tags are unavailable."""
+        metadata_author = None
+        metadata_title = None
+        total_seconds = 0.0
+        complete_duration = bool(file_paths)
+        cover = None
+        for file_path in file_paths:
+            try:
+                tag = TinyTag.get(file_path, image=cover is None)
+            except (OSError, TinyTagException) as exc:
+                logger.warning("Cannot read audio metadata from %s: %s", file_path, exc)
+                complete_duration = False
+                continue
+            if metadata_author is None:
+                metadata_author = tag.albumartist or tag.artist
+            if metadata_title is None:
+                metadata_title = tag.title
+            if tag.duration is None:
+                complete_duration = False
+            else:
+                total_seconds += tag.duration
+            if cover is None:
+                image = tag.images.any
+                if image is not None:
+                    candidate = QImage.fromData(image.data)
+                    if not candidate.isNull():
+                        cover = candidate
+        if metadata_title:
+            title = metadata_title
+        if metadata_author:
+            author = metadata_author
+        if complete_duration:
+            hours, remainder = divmod(int(total_seconds), 3600)
+            minutes, seconds = divmod(remainder, 60)
+            duration = f"{hours}:{minutes:02d}:{seconds:02d}"
+            if hours == 0:
+                duration = f"{minutes}:{seconds:02d}"
+        if cover is not None:
+            try:
+                cover_dir = Path(user_data_dir(app_name, app_author)) / "covers"
+                cover_dir.mkdir(parents=True, exist_ok=True)
+                destination = cover_dir / f"{uuid4().hex}.png"
+                if cover.save(str(destination)):
+                    cover_path = str(destination)
+                else:
+                    logger.warning("Cannot save embedded cover to %s", destination)
+            except OSError as exc:
+                logger.warning("Cannot save embedded cover: %s", exc)
+        return author, title, duration, str(cover_path) if cover_path is not None else None
 
     def refresh_panel(self, panel) -> None:
         """Rewrite a library panel from the service's current entries."""
@@ -125,6 +184,15 @@ class LibraryService(QObject):
         """Update the title of a library entry."""
         if 0 <= entry_id < len(self.library_entries):
             self.library_entries[entry_id]["title"] = new_title
+            self.entries_changed.emit()
+            self.save_to_file()
+        else:
+            raise IndexError("Invalid library entry ID")
+
+    def set_thumbnail(self, entry_id, thumbnail_path):
+        """Update the thumbnail of a library entry."""
+        if 0 <= entry_id < len(self.library_entries):
+            self.library_entries[entry_id]["cover_path"] = thumbnail_path
             self.entries_changed.emit()
             self.save_to_file()
         else:

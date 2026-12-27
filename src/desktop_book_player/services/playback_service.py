@@ -3,7 +3,7 @@
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QUrl, Signal
+from PySide6.QtCore import QObject, QTimer, QUrl, Signal
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 
 from .library_service import LibraryService
@@ -40,7 +40,7 @@ class PlaybackService(QObject):
     
         # TODO should be persistent
         self.selected_track = None 
-        
+
         #TODO playback settings will eventually be peristent.
         #TODO playback speed here too
         #initialize playback settings
@@ -93,8 +93,14 @@ class PlaybackService(QObject):
             self.player.play()
         elif self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
             self.player.pause()
+            self._tick_timer.stop()
         elif not self.player.source().isEmpty():
             self.player.play()
+            self._tick_timer = QTimer(self)
+            self._tick_timer.setInterval(1000)
+            self._tick_timer.timeout.connect(self.playback_tick)
+            self._tick_timer.start()
+
 
     def stop(self) -> None:
         """Unload the current track and reset playback, keeping audio preferences."""
@@ -103,6 +109,19 @@ class PlaybackService(QObject):
         self.player.setSource(QUrl())
         self.state_changed.emit()
         self.source_changed.emit("No audio selected")
+        self._tick_timer.stop()
+
+    def playback_tick(self) -> None:
+        if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+            self.state = replace(
+                self.state,
+                position=self.player.position(),
+                duration=self.player.duration(),
+                seekable=self.player.isSeekable(),
+            )
+            self.state_changed.emit()
+        else:
+            self._tick_timer.stop()
 
     def seek(self, position: int) -> None:
         """TODO: Seek to a position in milliseconds."""
