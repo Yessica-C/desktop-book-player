@@ -43,7 +43,7 @@ class PlaybackService(QObject):
         self._tick_timer.setInterval(1000)
         self._tick_timer.timeout.connect(self.playback_tick)
     
-        # TODO should be persistent
+        # TODO should be persistent, find most recently played track in library and set it on launch
         self.selected_track = None 
 
         #TODO playback settings will eventually be peristent.

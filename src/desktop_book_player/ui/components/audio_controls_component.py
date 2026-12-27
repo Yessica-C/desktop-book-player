@@ -14,6 +14,8 @@ from desktop_book_player.services.playback_service import PlaybackService
 #TODO playback speed slider does not function (add a signal)
 #TODO playback speed should not be a slider, redesign element.
 #TODO add default text to playback label
+#TODO when audio has chapters (or multiple files) display the current chapter and progress through it, instead of whole book
+#TODO forward/back through chapter buttons
 
 class AudioControlsComponent(QWidget):
     """Presentation and user input only; playback belongs to the injected service."""

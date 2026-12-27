@@ -180,6 +180,7 @@ class LibraryService(QObject):
     def get_entry_last_played_pos(self, entry_id):
         """Return the last playback position for a given library entry."""
         return self._get_entry(entry_id)["playback_position"]
+        #TODO add smart logic here, like skipping back 30 seconds based on last time played.
     
     def get_file_paths_for(self, entry_id):
         """Return the list of audio file paths for a given library entry."""
