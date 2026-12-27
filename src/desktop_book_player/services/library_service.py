@@ -107,12 +107,7 @@ class LibraryService(QObject):
                 entry_id=entry["id"],
             )
 
-    def get_filenames_for(self, entry_id):
-        """Return the list of audio file paths for a given library entry."""
-        if 0 <= entry_id < len(self.library_entries):
-            return self.library_entries[entry_id]["audio_file_paths"]
-        else:
-            raise IndexError("Invalid library entry ID")
+
 
     def get_entries(self):
         return self.library_entries
@@ -171,29 +166,39 @@ class LibraryService(QObject):
             "cover_path": entry["cover_path"],
             "audio_file_paths": entry["audio_file_paths"],
         })
+    
+    def entry_exists(self, entry_id):
+        """Return whether an entry with the given ID exists in the library."""
+        return any(entry["id"] == entry_id for entry in self.library_entries)
 
+    def _get_entry(self, entry_id):
+        """Look up an entry by its stored ID, not its list index."""
+        if not self.entry_exists(entry_id):
+            raise IndexError(f"Invalid library entry ID (entry_id={entry_id})")
+        return next(entry for entry in self.library_entries if entry["id"] == entry_id)
+
+    def get_entry_last_played_pos(self, entry_id):
+        """Return the last playback position for a given library entry."""
+        return self._get_entry(entry_id)["playback_position"]
+    
     def get_file_paths_for(self, entry_id):
         """Return the list of audio file paths for a given library entry."""
-        if 0 <= entry_id < len(self.library_entries):
-            return self.library_entries[entry_id]["audio_file_paths"]
-        else:
-            raise IndexError("Invalid library entry ID")
-
+        return self._get_entry(entry_id)["audio_file_paths"]
+        
+    def update_playback_position(self, entry_id, position):
+        """Update the last playback position for a library entry."""
+        self._get_entry(entry_id)["playback_position"] = position
+        self.save_to_file()
+        
     def update_title(self, entry_id, new_title):
         #TODO add way to do this to UI, link with signals
         """Update the title of a library entry."""
-        if 0 <= entry_id < len(self.library_entries):
-            self.library_entries[entry_id]["title"] = new_title
-            self.entries_changed.emit()
-            self.save_to_file()
-        else:
-            raise IndexError("Invalid library entry ID")
+        self._get_entry(entry_id)["title"] = new_title
+        self.entries_changed.emit()
+        self.save_to_file()
 
     def set_thumbnail(self, entry_id, thumbnail_path):
         """Update the thumbnail of a library entry."""
-        if 0 <= entry_id < len(self.library_entries):
-            self.library_entries[entry_id]["cover_path"] = thumbnail_path
-            self.entries_changed.emit()
-            self.save_to_file()
-        else:
-            raise IndexError("Invalid library entry ID")
+        self._get_entry(entry_id)["cover_path"] = thumbnail_path
+        self.entries_changed.emit()
+        self.save_to_file()

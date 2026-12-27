@@ -7,6 +7,8 @@ TITLE_LABEL_STYLE = "font-weight: bold;" \
 DETAIL_LABEL_STYLE = "font-weight: normal;" \
                     "font-size: 12px;"
 
+#TODO style play button
+#TODO indicate playback progress visually on entry.
 
 class _CoverView(QtWidgets.QGraphicsView):
     """Fit the image inside the space assigned by the existing layout."""

@@ -10,7 +10,6 @@ from PySide6.QtWidgets import (
 
 from desktop_book_player.services.playback_service import PlaybackService
 
-#TODO scrub bar does not scroll in real time during playback
 #TODO volume controls & mute button do not function (add a signal)
 #TODO playback speed slider does not function (add a signal)
 #TODO playback speed should not be a slider, redesign element.
