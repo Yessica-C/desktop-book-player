@@ -42,6 +42,10 @@ class LibraryEntryComponent(QtCore.QObject):
     """Reusable entry UI initialized with its book metadata."""
 
     playback_requested = QtCore.Signal(object)
+    restart_requested = QtCore.Signal(object)
+    rename_requested = QtCore.Signal(object, str)
+    delete_requested = QtCore.Signal(object)
+    new_cover_selected = QtCore.Signal(object, str)
 
     def __init__(
         self,
@@ -147,7 +151,7 @@ class LibraryEntryComponent(QtCore.QObject):
         line_layout.setContentsMargins(0, 10, 0, 10)
         line_layout.setSpacing(0)
         line_layout.addWidget(self.line)
-        self.horizontalLayout.addWidget(self.line_container)
+        self.horizontalLayout.insertWidget(0, self.line_container)
 
         self.play_button_container = QtWidgets.QWidget(self.horizontalLayoutWidget)
         self.play_button_container.setSizePolicy(
@@ -155,18 +159,86 @@ class LibraryEntryComponent(QtCore.QObject):
             QtWidgets.QSizePolicy.Policy.Preferred,
         )
         play_button_layout = QtWidgets.QVBoxLayout(self.play_button_container)
-        play_button_layout.setContentsMargins(10, 10, 20, 10)
+        play_button_layout.setContentsMargins(20, 10, 10, 10)
         play_button_layout.setSpacing(0)
         self.play_button = QtWidgets.QPushButton(parent=self.play_button_container)
         self.play_button.setEnabled(True)
         self.play_button.setObjectName("playButton")
         play_button_layout.addWidget(self.play_button)
-        self.horizontalLayout.addWidget(self.play_button_container)
+        self.horizontalLayout.insertWidget(0, self.play_button_container)
         icon = QtWidgets.QStyle.StandardPixmap.SP_MediaPlay
         self.play_button.setIcon(self.play_button.style().standardIcon(icon))
 
+        self.context_menu_button_container = QtWidgets.QWidget(self.horizontalLayoutWidget)
+        self.context_menu_button_container.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Fixed,
+            QtWidgets.QSizePolicy.Policy.Preferred,
+        )
+        context_menu_layout = QtWidgets.QVBoxLayout(self.context_menu_button_container)
+        context_menu_layout.setContentsMargins(10, 10, 20, 10)
+        context_menu_layout.setSpacing(0)
+        self.context_menu_button = QtWidgets.QToolButton(self.context_menu_button_container)
+        self.context_menu_button.setObjectName("contextMenuButton")
+        self.context_menu_button.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.context_menu = QtWidgets.QMenu(self.context_menu_button)
+        
+        #context menu actions
+        self.rename_action = self.context_menu.addAction("Rename")
+        self.rename_action.triggered.connect(self.rename)
+
+        self.new_thumbnail_action = self.context_menu.addAction("Set Cover Image")
+        self.new_thumbnail_action.triggered.connect(self.select_cover)
+
+        self.restart_action = self.context_menu.addAction("Start From Beginning")
+        self.restart_action.triggered.connect(self.restart)
+        
+        self.delete_action = self.context_menu.addAction("Delete")
+        self.delete_action.triggered.connect(self.delete)
+
+        self.context_menu_button.setMenu(self.context_menu)
+        context_menu_layout.addWidget(self.context_menu_button)
+        self.horizontalLayout.addWidget(self.context_menu_button_container)
+
         self.retranslateUi(Form)
         QtCore.QMetaObject.connectSlotsByName(Form)
+
+    def rename(self) -> None:
+        """Edit the current title, then request a persisted update."""
+        editor = QtWidgets.QLineEdit(self.title.text(), self.horizontalLayoutWidget)
+        editor.setStyleSheet(self.title.styleSheet())
+        self.labels.replaceWidget(self.title, editor)
+        self.title.hide()
+        self.rename_action.setEnabled(False)
+
+        def finish():
+            # Saving rebuilds the row; disconnect before focus loss can repeat it.
+            editor.editingFinished.disconnect(finish)
+            new_title = editor.text().strip() or self.title.text()
+            self.rename_requested.emit(self.entry_id, new_title)
+
+        editor.editingFinished.connect(finish)
+        editor.setFocus()
+        editor.selectAll()
+
+    def restart(self) -> None:
+        """Request playback from the beginning of this entry."""
+        self.restart_requested.emit(self.entry_id)
+
+    def delete(self) -> None:
+        """Request removal of this entry from the library."""
+        self.delete_requested.emit(self.entry_id)
+
+    def select_cover(self) -> None:
+        """Open a file dialog to select a new cover image."""
+        file_dialog = QtWidgets.QFileDialog(self.horizontalLayoutWidget)
+        file_dialog.setWindowTitle("Select Cover Image")
+        file_dialog.setNameFilter("Images (*.png *.jpg *.jpeg *.bmp *.gif)")
+        file_dialog.setFileMode(QtWidgets.QFileDialog.FileMode.ExistingFile)
+        if file_dialog.exec():
+            selected_files = file_dialog.selectedFiles()
+            if selected_files:
+                new_cover_path = selected_files[0]
+                self.new_cover_selected.emit(self.entry_id, new_cover_path)
 
     def setTitle(self, title: str) -> None:
         """Set the displayed book, file, or volume title."""
@@ -216,3 +288,7 @@ class LibraryEntryComponent(QtCore.QObject):
         self.author.setText(_translate("Form", "AuthorPlaceholder"))
         self.runtime.setText(_translate("Form", "RuntimePlaceholder"))
         self.play_button.setText(_translate("Form", "Play"))
+        self.context_menu_button.setText(_translate("Form", "⋮"))
+        self.context_menu_button.setToolTip(_translate("Form", "More options"))
+        self.context_menu_button.setAccessibleName(_translate("Form", "More options"))
+        self.rename_action.setText(_translate("Form", "Rename"))

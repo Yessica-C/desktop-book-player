@@ -150,6 +150,12 @@ class PlaybackService(QObject):
             self.player.play()
 
 
+    def play_entry_from_beginning(self, entry_id: int) -> None:
+        """Reset an entry's saved position and start playback."""
+        self.stop()
+        self.library_service.update_playback_position(entry_id, 0)
+        self.toggle_playback(entry_id)
+
     def stop(self) -> None:
         """Unload the current track and reset playback, keeping audio preferences."""
         self.selected_track = None

@@ -16,6 +16,10 @@ class LibraryPanelComponent(QtWidgets.QScrollArea):
     """
 
     playback_requested = QtCore.Signal(object)
+    restart_requested = QtCore.Signal(object)
+    rename_requested = QtCore.Signal(object, str)
+    delete_requested = QtCore.Signal(object)
+    new_cover_selected = QtCore.Signal(object, str)
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
@@ -74,6 +78,10 @@ class LibraryPanelComponent(QtWidgets.QScrollArea):
             row, title, author, duration, cover_image_path, entry_id=entry_id
         )
         entry.playback_requested.connect(self.playback_requested.emit)
+        entry.restart_requested.connect(self.restart_requested.emit)
+        entry.rename_requested.connect(self.rename_requested.emit)
+        entry.delete_requested.connect(self.delete_requested.emit)
+        entry.new_cover_selected.connect(self.new_cover_selected.emit)
         # setupUi reserves a 256px-tall standalone form. Embedded rows should
         # instead derive their height from the cover, labels and controls.
         row.setMinimumHeight(0)

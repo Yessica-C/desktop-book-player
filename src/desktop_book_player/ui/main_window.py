@@ -41,6 +41,10 @@ class MainWindow(QMainWindow):
         self.homepage.library_panel.playback_requested.connect(
             self.playback_service.toggle_playback
         )
+
+        self.homepage.library_panel.restart_requested.connect(
+            self.playback_service.play_entry_from_beginning
+        )
         controls_layout.addWidget(self.audio_controls_component, 8)
         controls_layout.addStretch(1)
         layout.addWidget(controls_container)

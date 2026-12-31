@@ -25,6 +25,9 @@ def main() -> int:
     library.refresh_panel(window.homepage.library_panel)
 
     #connect ui signals
+    window.homepage.library_panel.rename_requested.connect(library.update_title)
+    window.homepage.library_panel.delete_requested.connect(library.delete_entry)
+    window.homepage.library_panel.new_cover_selected.connect(library.set_thumbnail)
     window.import_dialog.fileSelected.connect(
         lambda filename: library.add_entry(
             Path(filename).name, "unknown", "unknown", None, [filename]

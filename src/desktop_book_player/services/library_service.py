@@ -107,6 +107,29 @@ class LibraryService(QObject):
                 entry_id=entry["id"],
             )
 
+    def delete_entry(self, entry_id):
+        """Remove a library entry by its stored ID"""
+
+        #get reference of entry to be deleted
+        entry = self._get_entry(entry_id)
+
+        #if a thumbnail was generated for this entry, delete it from disk
+        if entry["cover_path"] and Path(entry["cover_path"]).exists():
+            try:
+                Path(entry["cover_path"]).unlink()
+            except OSError as exc:
+                logger.warning("Cannot delete cover image %s: %s", entry["cover_path"], exc)
+
+        #rebuild entry list without the entry to be deleted.
+        if not self.entry_exists(entry_id):
+            raise IndexError(f"Invalid library entry ID (entry_id={entry_id})")
+        self.library_entries = [
+            entry for entry in self.library_entries if entry["id"] != entry_id
+        ]
+        
+        #emit update and save library file                
+        self.entries_changed.emit()
+        self.save_to_file()
 
 
     def get_entries(self):
@@ -192,11 +215,10 @@ class LibraryService(QObject):
         self.save_to_file()
         
     def update_title(self, entry_id, new_title):
-        #TODO add way to do this to UI, link with signals
         """Update the title of a library entry."""
         self._get_entry(entry_id)["title"] = new_title
-        self.entries_changed.emit()
         self.save_to_file()
+        self.entries_changed.emit()
 
     def set_thumbnail(self, entry_id, thumbnail_path):
         """Update the thumbnail of a library entry."""
