@@ -15,7 +15,7 @@ python -m venv .venv
 
 On Linux/macOS: `source .venv/bin/activate`
 
-On Windows PowerShell: `.venv\Scripts\Activate.ps1`
+On Windows PowerShell: `.\.venv\Scripts\Activate.ps1`
 
 Install and run:
 
@@ -32,9 +32,15 @@ On Linux/macOS, after creating the virtual environment, you can also run:
 ./start.sh
 ```
 
-This activates `.venv`, increments the patch version in `pyproject.toml` on each
-run (for example, `1.0.0` to `1.0.1`), installs the project in editable mode,
-and launches the app. The version bump is kept even if installation or launch fails.
+On Windows PowerShell, run:
+
+```powershell
+.\start.ps1
+```
+
+The scripts use `.venv`, increment the patch version in `pyproject.toml` on each
+run (for example, `1.0.0` to `1.0.1`), install the project in editable mode,
+and launch the app. The version bump is kept even if installation or launch fails.
 
 Application code lives in `src/desktop_book_player`: `app.py` creates the window,
 and `__main__.py` provides the module entry point.
